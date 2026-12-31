@@ -28,7 +28,7 @@ class BaseNode(ABC):
             self.logger.info(f"------{self.name} 执行完成---------")
             return result
         except ProcessError as e:
-            raise  e
+            raise e
         except Exception as e:
             self.logger.error(f"节点执行失败，错误信息为{e}")
             raise ProcessError(
@@ -36,6 +36,21 @@ class BaseNode(ABC):
                 node_name=self.name,
                 cause=e
             )
+
+
+    def log_step(self, step_name:str, message:str):
+        """
+        日志输出
+        :param step_name:
+        :param message:
+        :return:
+        """
+        msg= f"{step_name}"
+        if message:
+            msg += f": {message}"
+        self.logger.info(msg)
+
+
     @abstractmethod
     def process(self, state:T):
         """每个节点需要处理的个性问题"""
@@ -55,5 +70,5 @@ class SubNode(BaseNode):
 
 if __name__ == '__main__':
     sub_node = SubNode()
-    #sub_node.process()
-    sub_node() # 执行__call__方法
+    #sub_node.process():个性问题
+    sub_node() # 执行__call__方法 共性问题+个性问题
