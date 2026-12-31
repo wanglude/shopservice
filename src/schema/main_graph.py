@@ -9,6 +9,7 @@ from langgraph.graph import StateGraph, END
 from src.schema.base import setup_logging
 from src.schema.state import GraphState, create_default_state
 from src.nodes.entry_node import EntryNode
+from src.nodes.spell_check_node import SpellCheckNode
 
 
 def create_query_graph() -> CompiledStateGraph:
@@ -23,6 +24,7 @@ def create_query_graph() -> CompiledStateGraph:
     # 2. 实例化各个节点
     nodes = {
         "entry_node": EntryNode(),
+        "spell_check_node":SpellCheckNode()
     }
 
     # 3. 添加节点到图状态的工作流中
@@ -33,7 +35,8 @@ def create_query_graph() -> CompiledStateGraph:
     workflow.set_entry_point("entry_node")
 
     # 5. 添加顺序边
-    workflow.add_edge("entry_node", END)
+    workflow.add_edge("entry_node","spell_check_node")
+    workflow.add_edge("spell_check_node", END)
 
     # 6. 返回构建好的图工作流
     return workflow.compile()
@@ -57,6 +60,8 @@ def run_query(session_id, question:str):
 
 if __name__ == "__main__":
     setup_logging()
+    #万豪万家浙江冬日两家浙江老牌房企。 万好万家浙江东日两家浙江老牌房企。
+    question = "万豪万家浙江冬日两家浙江老牌房企。"
     result = run_query("test", "你好")
     print(result)
 
