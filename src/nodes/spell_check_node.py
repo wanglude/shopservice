@@ -6,7 +6,7 @@ from src.schema.state import GraphState
 from src.schema.exceptions import  ValidationError
 
 from src.utils.llm_util import get_llm_client
-from src.models.spell_models import CorrectionResult
+from src.models.spell_models import CorrectionResult, ErrorDetail
 
 from langchain.agents import create_agent
 from langchain.tools import tool
@@ -153,6 +153,41 @@ class SpellCheckNode(BaseNode):
         return max(0, min(1.0, confidence)) #返回一个0-1之间的分数
 
 
+    def _merge_chunks(self, chunks, results) -> CorrectionResult:
+
+        merged_text = ""
+        merged_errors = []  # 保持为 ErrorDetail 对象列表
+        offset = 0
+
+        # 提示：这种业务逻辑代码比较简单，但是对于不太熟悉的建议大家手敲，加强代码训练。
+        for chunk, result in zip(chunks, results):
+            # 关键：offset基于原始块长度累加，而非修正后长度！
+            merged_text += result.corrected_text
+            for error in result.errors:
+                # 创建新的 ErrorDetail 对象（保持Pydantic验证）
+                adjusted_error = ErrorDetail(
+                    position=error.position + offset,
+                    error_span=error.error_span,
+                    error_type=error.error_type,
+                    correction=error.correction,
+                    reason=error.reason
+                )
+                merged_errors.append(adjusted_error)
+
+            offset += len(chunk)
+
+        avg_confidence = sum(r.confidence for r in results) / len(results)
+        explanation = f"文本被分割为{len(chunks)}个语义块分别纠错，综合置信度:{avg_confidence: .2f}"
+
+        return CorrectionResult(
+            original_text="".join(chunks),
+            corrected_text=merged_text,
+            errors=merged_errors,  # 确保是 ErrorDetail 对象列表
+            confidence=avg_confidence,
+            explanation=explanation
+        )
+
+
 
     def process(self, state:GraphState)->GraphState:
         """
@@ -203,6 +238,22 @@ class SpellCheckNode(BaseNode):
 
         self.log_step(self.name, f"每个块纠错后的结果为：{results}")
         # 4、需要考虑将每个块纠错的结果进行合并
-
+        if len(results) > 1:
+            # 合并多个块的结果
+            merged_result = self._merge_chunks(chunks, results)
+        else:
+            merged_result = results[0]
         # 5、返回整体纠错后的结果
-        return state
+
+        # 5、返回整体纠错后的结果， 使用0.5作为阈值判断
+        if merged_result.confidence < 0.5:
+            self.log_step(self.name, f"纠错结果置信度太低，不进行纠错，置信度：{merged_result.confidence}")
+            return {
+                "question": question,
+                "corrected_text": question
+            }
+        else:
+            return {
+                "question": question,
+                "corrected_text": merged_result.corrected_text  # 返回纠错后的内容
+            }

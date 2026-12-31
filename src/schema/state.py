@@ -13,11 +13,7 @@ class GraphState(TypedDict,total=False):
 
     # ==================== 用户输入问题 ====================
     question: str
-    require_high_confidence: bool  # 是否要求高置信度
     corrected_text: str  # 纠错后的文本
-    errors: List  # 错误列表
-    explanation: str  # 修正说明
-    confidence: float  # 置信度
 
     # ==================== 实体抽取 ====================
     entity: List  # 实体列表
@@ -33,14 +29,11 @@ class GraphState(TypedDict,total=False):
 GRAPH_DEFAULT_STATE: GraphState = {
     "session_id": "",
     "question": "",
-    "require_high_confidence": False,
     "corrected_text": "",
-    "errors": [],
-    "explanation": "",
-    "confidence": 1.0,
     "entity": [],
     "predicted_intent": "",
     "label_id": -1,
+    "confidence": 1.0,
     "is_other": False,
     "recommend_action": "",
 }
