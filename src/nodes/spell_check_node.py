@@ -1,6 +1,8 @@
 """
 定义拼写纠错的节点，对用户输入的问题使用Agent进行纠错
 """
+from langchain.agents.middleware import ToolRetryMiddleware, ToolCallLimitMiddleware, ModelCallLimitMiddleware
+
 from src.schema.base import BaseNode
 from src.schema.state import GraphState
 from src.schema.exceptions import  ValidationError
@@ -43,7 +45,24 @@ class SpellCheckNode(BaseNode):
             model=get_llm_client(),
             tools=tools,
             system_prompt=system_prompt,
-            response_format=CorrectionResult
+            response_format=CorrectionResult,
+            middleware=[
+                ToolRetryMiddleware(
+                    max_retries=3,
+                    backoff_factor=2.0,
+                    initial_delay=1.0,
+                ),
+                ToolCallLimitMiddleware(
+                    tool_name="query_dictionary",
+                    thread_limit=5,
+                    run_limit=3,
+                ),
+                ModelCallLimitMiddleware(
+                    thread_limit=10,
+                    run_limit=5,
+                    exit_behavior="end",
+                ),
+            ]
         )
         self.rouge_scorer = rouge_scorer.RougeScorer(['rougeL'])
     def _common_tools(self):

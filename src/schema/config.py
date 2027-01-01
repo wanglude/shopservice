@@ -1,11 +1,19 @@
 from dataclasses import dataclass, field
 import os
 from dotenv import load_dotenv
+from pathlib import Path
+ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 
 load_dotenv()
 
 @dataclass
 class Config:
+
+    # 定义项目的目录结构
+    pre_trained_dir = ROOT_DIR / "pretrained" # 定义预训练的目录位置
+    checkpoint_dir = ROOT_DIR / "checkpoint" # 定义检查点的目录位置
+    data_dir = ROOT_DIR / "data" # 定义数据的目录位置
+    log_dir = ROOT_DIR / "logs" # 定义日志的目录位置
 
     # 从环境变量读取
     default_model: str = field(default_factory=lambda: os.getenv("DEFAULT_MODEL", ""))
