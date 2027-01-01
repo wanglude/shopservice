@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 PROJECT_ROOT = Path(__file__).parent.parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
-
+sys.path.insert(0, str(PROJECT_ROOT/"external_lib"/"uie_pytorch"))
 
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.graph import StateGraph, END
@@ -10,6 +10,7 @@ from src.schema.base import setup_logging
 from src.schema.state import GraphState, create_default_state
 from src.nodes.entry_node import EntryNode
 from src.nodes.spell_check_node import SpellCheckNode
+from src.nodes.entity_extraction_node import EntityExtractionNode
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -27,7 +28,9 @@ def create_query_graph() -> CompiledStateGraph:
     # 2. 实例化各个节点
     nodes = {
         "entry_node": EntryNode(),
-        "spell_check_node":SpellCheckNode()
+        "spell_check_node": SpellCheckNode(),
+        "entity_extraction_node": EntityExtractionNode(),
+
     }
 
     # 3. 添加节点到图状态的工作流中
@@ -39,7 +42,8 @@ def create_query_graph() -> CompiledStateGraph:
 
     # 5. 添加顺序边
     workflow.add_edge("entry_node","spell_check_node")
-    workflow.add_edge("spell_check_node", END)
+    workflow.add_edge("spell_check_node", "entity_extraction_node")
+    workflow.add_edge("entity_extraction_node", END)
 
     # 6. 返回构建好的图工作流
     return workflow.compile()
@@ -66,7 +70,8 @@ if __name__ == "__main__":
     #万豪万家浙江冬日两家浙江老牌房企。 万好万家浙江东日两家浙江老牌房企。
     # question = "万豪万家浙江冬日两家浙江老牌房企。"
     # question = "我好喜换你"
-    question = "如今，Anthropic的大模型越来越葱明了。但这家公司作出了一个破具争议的决定，12月18日宣布，从下一代Claude Opus模型开始，将限制外部用户利用它开展大模型预训练研九，但它内部研究模型不受这一线制。Anthropic给出的理由是“安全”，认为内部研发的风险可以管控，外部研究则难以掌握。"
+    # question = "如今，Anthropic的大模型越来越葱明了。但这家公司作出了一个破具争议的决定，12月18日宣布，从下一代Claude Opus模型开始，将限制外部用户利用它开展大模型预训练研九，但它内部研究模型不受这一线制。Anthropic给出的理由是“安全”，认为内部研发的风险可以管控，外部研究则难以掌握。"
+    question = "你们店铺小米12S Ultra有红色的吗？"
     result = run_query("test", question)
     print(result)
 
