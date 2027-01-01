@@ -13,10 +13,16 @@ from src.schema.config import get_config
 # pprint(ie("2月8日上午北京冬奥会自由式滑雪女子大跳台决赛中中国选手谷爱凌以188.25分获得金牌！"))
 
 # 2、指定模型位置进行实体抽取
-schema = ['时间', '选手', '赛事名称', '国家', '得分'] # Define the schema for entity extraction
+schema = ["商品", "颜色","版本", "分辨率"]
 ie = UIEPredictor(
     model='uie-base',
     schema=schema,
-    task_path=get_config().pre_trained_dir /"uie_base_pytorch" #设置模型位置
+    task_path=get_config().pre_trained_dir/"uie_base_pytorch" #设置模型位置
 )
-pprint(ie("2月8日上午北京冬奥会自由式滑雪女子大跳台决赛中中国选手谷爱凌以188.25分获得金牌！"))
+pprint(ie( "小米12S Ultra 骁龙8+旗舰处理器 徕卡光学镜头 2K超视感屏 120Hz高刷 67W快充8GB+128GB 冷杉绿 5G手机"))
+"""
+[{'颜色': [{'end': 62,
+          'probability': np.float32(0.5169821),
+          'start': 59,
+          'text': '冷杉绿'}]}]
+"""
